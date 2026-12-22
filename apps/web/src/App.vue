@@ -3,12 +3,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 
 import * as pdfjs from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/types/src/display/api'
+import { contextForSelection, type WordBox, type Hit } from './context'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
-type WordBox = [number, number, number, number, string, string]
 type SavedWord = { id: number; text: string; translation: string }
-type Hit = { page: number; index: number; box: WordBox }
 const pdf = shallowRef<PDFDocumentProxy | null>(null)
 const wordPages = ref<WordBox[][]>([])
 const firstPage = ref(5)
@@ -148,18 +147,18 @@ function endSelection() {
   if (start === undefined || end === undefined || start < 0 || end < 0) return
   const chosen = orderedHits.value.slice(start, end + 1)
   const text = chosen.length === 1 ? chosen[0]!.box[4] : chosen.map(item => item.box[5] || item.box[4]).join(' ').replace(/-\s+(?=[a-z])/g, '').replace(/\s+([.,!?;:])/g, '$1').trim()
-  if (text) void lookup(text)
+  if (text) void lookup(text, contextForSelection(orderedHits.value, chosen))
 }
 function clickHit(event: MouseEvent, hit: Hit) {
   if (event.detail !== 0 && (!(event instanceof PointerEvent) || event.pointerType !== 'touch')) return
   selectionStart.value = selectionEnd.value = hit; showSelection.value = true
-  void lookup(hit.box[4])
+  void lookup(hit.box[4], contextForSelection(orderedHits.value, [hit]))
 }
-async function lookup(text: string) {
+async function lookup(text: string, context: string) {
   const current = ++translationGeneration
   helperOpen.value = true; selectedText.value = text; translation.value = ''; helperError.value = ''; loadingTranslation.value = true
   try {
-    const result = await request<{ translation: string }>('/api/translate', jsonOptions('POST', { text }))
+    const result = await request<{ translation: string }>('/api/translate', jsonOptions('POST', { text, context }))
     if (current === translationGeneration) translation.value = result.translation
   } catch (e) { if (current === translationGeneration) helperError.value = e instanceof Error ? e.message : 'Ошибка перевода' }
   finally { if (current === translationGeneration) loadingTranslation.value = false }
@@ -225,7 +224,7 @@ onBeforeUnmount(() => {
       </div>
       <div v-else class="empty">Выберите слово, и перевод появится здесь.</div>
       <section class="saved"><div class="saved-title">Мои слова <span>{{ saved.length }}</span></div><p v-if="!saved.length" class="sub">Сохраняйте новые слова, чтобы вернуться к ним позже.</p><div v-for="item in saved" :key="item.id" class="saved-item"><span>{{ item.text }} — {{ item.translation }}</span><button :aria-label="`Удалить ${item.text}`" @click="removeWord(item.id)">×</button></div></section>
-      <p class="sub">Перевод предоставляет MyMemory: выбранный фрагмент отправляется этому сервису. Длинный текст переводится частями.</p>
+      <p class="sub">Выделенный фрагмент и окружающий текст отправляются в OpenAI для перевода с учётом контекста.</p>
     </aside>
   </main>
 </template>

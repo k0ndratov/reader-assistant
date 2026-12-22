@@ -2,7 +2,7 @@
 
 ## Запуск
 
-Поместите PDF в `apps/web/public/book.pdf`, затем выполните:
+Поместите PDF в `apps/web/public/book.pdf`, скопируйте `.env.example` в `.env` и укажите в нём `OPENAI_API_KEY`. Затем выполните:
 
 ```bash
 npm start
@@ -16,7 +16,6 @@ npm start
 npm test
 ```
 
-Автоматических тестов пока нет.
 
 ## Миграции
 

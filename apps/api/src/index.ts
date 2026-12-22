@@ -1,3 +1,5 @@
+import { explainSelection } from './openai.js'
+import { translationRoutes } from './translate.js'
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { eq, desc } from 'drizzle-orm'
@@ -33,33 +35,6 @@ app.put('/api/progress', async c => {
   const [row] = await db.insert(readingProgress).values({ bookId: book, firstPdfPage: parsed.data.firstPdfPage }).onConflictDoUpdate({ target: readingProgress.bookId, set: { firstPdfPage: parsed.data.firstPdfPage, updatedAt: new Date() } }).returning()
   return c.json(row)
 })
-function splitText(text: string): string[] {
-  const encoder = new TextEncoder(), chunks: string[] = []
-  let current = ''
-  for (const word of text.split(/\s+/)) {
-    if (encoder.encode(word).length > 450) throw new Error('Слишком длинное слово')
-    const next = current ? `${current} ${word}` : word
-    if (encoder.encode(next).length > 450) { chunks.push(current); current = word } else current = next
-  }
-  if (current) chunks.push(current)
-  return chunks
-}
-app.post('/api/translate', async c => {
-  const parsed = z.object({ text: z.string().trim().min(1).max(4000) }).safeParse(await c.req.json().catch(() => null))
-  if (!parsed.success) return c.json({ error: 'Фрагмент должен содержать от 1 до 4000 символов' }, 400)
-  let chunks: string[]
-  try { chunks = splitText(parsed.data.text) } catch { return c.json({ error: 'Слишком длинное слово' }, 400) }
-  try {
-    const translations: string[] = []
-    for (const chunk of chunks) {
-      const params = new URLSearchParams({ q: chunk, langpair: 'en|ru' })
-      const response = await fetch(`https://api.mymemory.translated.net/get?${params}`, { signal: AbortSignal.timeout(12000) })
-      const result = await response.json() as { responseStatus?: number, responseData?: { translatedText?: string } }
-      if (!response.ok || result.responseStatus !== 200 || !result.responseData?.translatedText) throw new Error('Translation provider failed')
-      translations.push(result.responseData.translatedText)
-    }
-    return c.json({ translation: translations.join(' ') })
-  } catch { return c.json({ error: 'Не удалось получить перевод. Попробуйте позже.' }, 502) }
-})
+app.route('/', translationRoutes(explainSelection))
 const port = Number(process.env.PORT ?? 3000)
 serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? '127.0.0.1' }, info => console.log(`API: http://localhost:${info.port}`))

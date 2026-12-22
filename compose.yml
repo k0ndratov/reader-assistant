@@ -20,6 +20,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
+    env_file:
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql://reader:reader@postgres:5432/reader
       PORT: "3000"
@@ -37,6 +40,9 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - ./apps/api/src:/app/apps/api/src
+      - ./apps/web/src:/app/apps/web/src
+      - ./tests:/app/tests
+      - ./scripts/start.mjs:/app/scripts/start.mjs
       - ./apps/api/drizzle:/app/apps/api/drizzle
       - ./apps/api/drizzle.config.ts:/app/apps/api/drizzle.config.ts
 

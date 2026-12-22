@@ -11,10 +11,11 @@
     "db:generate": "npm run db:generate -w @reader/api",
     "db:migrate": "npm run db:migrate -w @reader/api",
     "book:index": "node scripts/index-pdf.mjs apps/web/public/book.pdf apps/web/public/words.json",
-    "start": "docker compose up --build",
-    "test": "node -e \"console.log('Автоматических тестов пока нет.')\"",
+    "start": "node scripts/start.mjs",
+    "test": "docker compose run --rm --no-deps api npm run test:local",
     "migrate": "docker compose run --rm api npm run db:migrate",
-    "migrate:generate": "docker compose run --rm api npm run db:generate"
+    "migrate:generate": "docker compose run --rm api npm run db:generate",
+    "test:local": "node --import tsx --test tests/*.test.ts"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
