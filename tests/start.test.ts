@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, chmodSync, copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -14,7 +14,12 @@ function runStart(envFile: string | null, fail = "", local = false) {
     mkdirSync(join(dir, 'apps/web/public'), { recursive: true })
     writeFileSync(join(dir, 'apps/web/public/book.pdf'), 'fixture')
     const docker = join(dir, 'bin/docker')
-    writeFileSync(docker, '#!/bin/sh\necho "$@" >> commands\nif [ "$2" = "$FAIL" ]; then exit 7; fi\n'); chmodSync(docker, 0o755)
+    writeFileSync(docker, `#!/usr/bin/env node
+const { appendFileSync } = require('node:fs')
+const args = process.argv.slice(2)
+appendFileSync('commands', args.join(' ') + '\\n')
+if (args[1] === process.env.FAIL) process.exit(7)
+`, { mode: 0o755 })
     const result = spawnSync(process.execPath, [join(dir, 'scripts/start.mjs'), ...(local ? ['--local'] : [])], { encoding: 'utf8', env: { ...process.env, FAIL: fail, DATABASE_URL: "", OPENAI_API_KEY: "inherited", PATH: `${join(dir, 'bin')}:${process.env.PATH}` } })
     const log = join(dir, 'commands')
     return { ...result, commands: existsSync(log) ? readFileSync(log, 'utf8') : '' }

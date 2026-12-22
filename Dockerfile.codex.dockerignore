@@ -1,4 +1,5 @@
 **
 !scripts/
-!scripts/codex-entrypoint.sh
+!scripts/codex-entrypoint.mjs
 !scripts/github_known_hosts
+!scripts/run-command.mjs

@@ -260,15 +260,17 @@ test('Codex closes its SSH socket when the wrapper receives SIGTERM', { skip: re
 test('Codex entrypoint requires an empty read-only mount before running commands', () => {
   const dir = mkdtempSync(join(tmpdir(), 'reader-entrypoint-'))
   try {
-    const script = readFileSync('scripts/codex-entrypoint.sh', 'utf8')
-      .replaceAll('/workspace/.env', './.env')
+    copyFileSync("scripts/run-command.mjs", join(dir, "run-command.mjs"))
+    const script = readFileSync('scripts/codex-entrypoint.mjs', 'utf8')
+      .replace('lstatSync(path,', "lstatSync('./.env',")
       .replace('/proc/self/mountinfo', './mountinfo')
-    writeFileSync(join(dir, 'codex'), '#!/bin/sh\necho started\n', { mode: 0o755 })
+    writeFileSync(join(dir, 'entrypoint.mjs'), script)
+    writeFileSync(join(dir, 'codex'), '#!/usr/bin/env node\nconsole.log("started")\n', { mode: 0o755 })
     const check = (mount: string, content = '') => {
       writeFileSync(join(dir, '.env'), content)
       writeFileSync(join(dir, 'mountinfo'), '1 2 0:1 /mask ' + mount + ' - tmpfs tmpfs rw\n')
-      return spawnSync('sh', ['-c', script, 'entrypoint', '--version'], {
-        cwd: dir, encoding: 'utf8', env: { PATH: dir + ':/usr/bin:/bin' },
+      return spawnSync(process.execPath, ['entrypoint.mjs', '--version'], {
+        cwd: dir, encoding: 'utf8', env: { PATH: dir + ':' + process.env.PATH },
       })
     }
     assert.equal(check('/workspace ro').status, 1)

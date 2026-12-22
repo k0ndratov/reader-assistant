@@ -55,7 +55,7 @@ services:
       API_PROXY_TARGET: http://api:3000
       VITE_HOST: 0.0.0.0
       CHOKIDAR_USEPOLLING: "true"
-    command: sh scripts/docker-web.sh
+    command: node scripts/docker-web.mjs
     depends_on:
       api:
         condition: service_healthy
@@ -72,7 +72,8 @@ services:
       - ./apps/web/index.html:/app/apps/web/index.html
       - ./apps/web/vite.config.ts:/app/apps/web/vite.config.ts
       - ./scripts/index-pdf.mjs:/app/scripts/index-pdf.mjs
-      - ./scripts/docker-web.sh:/app/scripts/docker-web.sh
+      - ./scripts/docker-web.mjs:/app/scripts/docker-web.mjs
+      - ./scripts/run-command.mjs:/app/scripts/run-command.mjs
 
 volumes:
   reader_pgdata:

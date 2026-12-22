@@ -14,9 +14,9 @@ RUN groupmod -o -g "$READER_GID" node \
     && chown -R node:node /home/node /workspace \
     && chmod 700 /home/node/.codex
 
-COPY scripts/codex-entrypoint.sh /usr/local/bin/reader-codex
+COPY scripts/codex-entrypoint.mjs /usr/local/bin/reader-codex.mjs
+COPY scripts/run-command.mjs /usr/local/bin/run-command.mjs
 COPY scripts/github_known_hosts /etc/ssh/ssh_known_hosts
-RUN chmod 755 /usr/local/bin/reader-codex
 USER node
 WORKDIR /workspace
-ENTRYPOINT ["reader-codex"]
+ENTRYPOINT ["node", "/usr/local/bin/reader-codex.mjs"]
