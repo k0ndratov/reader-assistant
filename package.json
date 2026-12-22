@@ -5,7 +5,7 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @reader/api\" \"npm run dev -w @reader/web\"",
+    "dev": "node scripts/start.mjs --local",
     "build": "npm run build -w @reader/api && npm run build -w @reader/web",
     "typecheck": "npm run typecheck -w @reader/api && npm run typecheck -w @reader/web",
     "db:generate": "npm run db:generate -w @reader/api",
