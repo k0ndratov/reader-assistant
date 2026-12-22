@@ -65,7 +65,7 @@ services:
       - ./apps/web/public:/app/apps/web/public
       - ./apps/web/index.html:/app/apps/web/index.html
       - ./apps/web/vite.config.ts:/app/apps/web/vite.config.ts
-      - ./scripts/index_pdf.py:/app/scripts/index_pdf.py
+      - ./scripts/index-pdf.mjs:/app/scripts/index-pdf.mjs
       - ./scripts/docker-web.sh:/app/scripts/docker-web.sh
 
 volumes:
