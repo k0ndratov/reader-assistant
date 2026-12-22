@@ -17,7 +17,7 @@ const watcher = watch('src', { recursive: true }, () => {
 })
 
 function launch() {
-  child = spawn(process.execPath, ['--env-file-if-exists=../../.env', '--import', 'tsx', 'src/index.ts'], { stdio: 'inherit' })
+  child = spawn(process.execPath, ['--import', '../../scripts/load-api-env.mjs', '--import', 'tsx', 'src/index.ts'], { stdio: 'inherit' })
   child.once('exit', code => {
     clearTimeout(timer)
     if (restarting && !stopping) {

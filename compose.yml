@@ -27,6 +27,7 @@ services:
       DATABASE_URL: postgresql://reader:reader@postgres:5432/reader
       PORT: "3000"
       HOST: 0.0.0.0
+      READER_SKIP_ENV_FILE: "1"
     command: sh -c 'npm run db:migrate && exec npm run dev -w @reader/api'
     depends_on:
       postgres:
