@@ -1,0 +1,22 @@
+{
+  "name": "english-reader",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @reader/api\" \"npm run dev -w @reader/web\"",
+    "build": "npm run build -w @reader/api && npm run build -w @reader/web",
+    "typecheck": "npm run typecheck -w @reader/api && npm run typecheck -w @reader/web",
+    "db:generate": "npm run db:generate -w @reader/api",
+    "db:migrate": "npm run db:migrate -w @reader/api",
+    "book:index": "python3 scripts/index_pdf.py apps/web/public/book.pdf apps/web/public/words.json"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
