@@ -12,6 +12,7 @@
     "db:migrate": "npm run db:migrate -w @reader/api",
     "book:index": "node scripts/index-pdf.mjs apps/web/public/book.pdf apps/web/public/words.json",
     "start": "node scripts/start.mjs",
+    "codex": "node scripts/codex.mjs",
     "test": "docker compose run --rm --no-deps api npm run test:local",
     "migrate": "docker compose run --rm api npm run db:migrate",
     "migrate:generate": "docker compose run --rm api npm run db:generate",

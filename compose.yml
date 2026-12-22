@@ -42,7 +42,7 @@ services:
       - ./apps/api/src:/app/apps/api/src
       - ./apps/web/src:/app/apps/web/src
       - ./tests:/app/tests
-      - ./scripts/start.mjs:/app/scripts/start.mjs
+      - ./scripts:/app/scripts
       - ./apps/api/drizzle:/app/apps/api/drizzle
       - ./apps/api/drizzle.config.ts:/app/apps/api/drizzle.config.ts
 

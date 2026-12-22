@@ -1,0 +1,27 @@
+# npm run codex adds read-only masks for env files before mounting the workspace.
+name: reader-assistant-codex
+
+services:
+  codex:
+    build:
+      context: .
+      dockerfile: Dockerfile.codex
+      args:
+        READER_UID: ${READER_UID:-1000}
+        READER_GID: ${READER_GID:-1000}
+    init: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TERM: ${TERM:-xterm-256color}
+    volumes:
+      - .:/workspace
+      - codex_state:/home/node/.codex
+      - codex_node_modules:/workspace/node_modules
+      - codex_web_node_modules:/workspace/apps/web/node_modules
+
+volumes:
+  codex_state:
+  codex_node_modules:
+  codex_web_node_modules:
