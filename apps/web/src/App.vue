@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { renderTranslation } from './markdown'
 import * as pdfjs from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/types/src/display/api'
@@ -344,7 +345,7 @@ onBeforeUnmount(() => {
       <div v-if="selectedText" class="result">
         <h2>{{ selectedText }}</h2>
         <p v-if="loadingTranslation" class="translation">Ищем перевод…</p>
-        <p v-else-if="translation" class="translation">{{ translation }}</p>
+        <div v-else-if="translation" class="translation prose" v-html="renderTranslation(translation)"></div>
         <p v-if="helperError" class="error">{{ helperError }}</p>
         <button v-if="translation" class="save" @click="saveWord">Сохранить</button>
       </div>
@@ -355,8 +356,11 @@ onBeforeUnmount(() => {
         </div>
         <p v-if="!saved.length" class="sub">Сохраняйте новые слова, чтобы вернуться к ним позже.</p>
         <div v-for="item in saved" :key="item.id" class="saved-item">
-          <span>{{ item.text }} — {{ item.translation }}</span
-          ><button :aria-label="`Удалить ${item.text}`" @click="removeWord(item.id)">×</button>
+          <div class="saved-content">
+            <strong>{{ item.text }}</strong>
+            <div class="prose" v-html="renderTranslation(item.translation)"></div>
+          </div>
+          <button :aria-label="`Удалить ${item.text}`" @click="removeWord(item.id)">×</button>
         </div>
       </section>
       <p class="sub">

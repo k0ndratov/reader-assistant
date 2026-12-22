@@ -134,7 +134,7 @@ button {
   overflow: auto;
 }
 .translation {
-  white-space: pre-line;
+  margin: 1em 0;
   font-size: 16px;
   color: #3d7051;
   line-height: 1.5;
@@ -207,4 +207,71 @@ button {
     top: 52px;
     right: 8px;
   }
+}
+
+.saved-content {
+  min-width: 0;
+}
+.saved-content .prose {
+  margin-top: 4px;
+  color: #456450;
+}
+.saved-item button {
+  align-self: flex-start;
+}
+.prose {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.prose :is(p, ul, ol, blockquote, pre, table) {
+  margin: 0.65em 0;
+}
+.prose :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+  line-height: 1.4;
+  margin: 0.9em 0 0.35em;
+  max-height: none;
+}
+.prose strong,
+.prose :is(h1, h2, h3, h4, h5, h6) {
+  color: #243b30;
+}
+.prose :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.prose li + li {
+  margin-top: 0.3em;
+}
+.prose blockquote {
+  border-left: 3px solid #98b99d;
+  background: #f3f7f2;
+  padding: 0.55em 0.75em;
+}
+.prose code {
+  font-size: 0.9em;
+  background: #edf3ec;
+  border-radius: 3px;
+  padding: 0.1em 0.25em;
+}
+.prose pre {
+  white-space: pre-wrap;
+}
+.prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.prose :is(th, td) {
+  padding: 0.3em;
+  border: 1px solid #dde8dc;
+}
+.prose hr {
+  border: 0;
+  border-top: 1px solid #dde8dc;
+}
+.prose :first-child {
+  margin-top: 0;
+}
+.prose :last-child {
+  margin-bottom: 0;
 }
