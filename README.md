@@ -29,9 +29,11 @@ npm run codex
 
 Сессия получает сокет отдельного SSH-agent и может выполнять `git commit` и `git push`. Приватный ключ хранится на хосте в `~/.config/reader-assistant/codex/ssh/`; SSH-agent останавливается при завершении сессии.
 
-Внутри сессии доступны `npm run test:local`, `npm run typecheck` и `npm run build`. Приложение запускайте через `npm start` в отдельном терминале на хосте.
+Внутри сессии доступны `npm test`, `npm run typecheck` и `npm run build`. Приложение запускайте через `npm start` в отдельном терминале на хосте.
 
 ## Тесты
+
+В контейнере Codex:
 
 ```bash
 npm test

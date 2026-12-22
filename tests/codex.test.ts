@@ -34,8 +34,7 @@ function withFixture(check: (fixture: {
     rmSync(configDirectory, { recursive: true, force: true })
   }
   try {
-    // npm test also runs in the API container as root. Exercise the launcher as
-    // an ordinary user there, just as it will be used on the host.
+    // Exercise the launcher as an ordinary user even if the test runner is root.
     chmodSync(dir, 0o755)
     chmodSync(configDirectory, 0o755)
     mkdirSync(join(dir, 'scripts'))
