@@ -1,9 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { once } from 'node:events'
+import { chmodSync, chownSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
 
 const secret = 'synthetic-reader-secret-do-not-forward'
 
@@ -14,21 +16,32 @@ type DockerCall = {
   hasComposeEnvFiles: boolean
   disableAutoEnv: string | undefined
   masks: { source: string, target: string, readOnly: boolean, empty: boolean }[]
+  sockets: { source: string, target: string }[]
 }
 
 function withFixture(check: (fixture: {
   dir: string
-  run: (args?: string[]) => { status: number | null, stdout: string, stderr: string }
+  configDirectory: string
+  run: (args?: string[], env?: NodeJS.ProcessEnv) => { status: number | null, stdout: string, stderr: string }
+  start: (args?: string[], env?: NodeJS.ProcessEnv) => ChildProcessWithoutNullStreams
   secretFile: (relative: string) => void
-}) => void) {
+}) => void | Promise<void>) {
   const dir = mkdtempSync(join(tmpdir(), 'reader-codex-'))
+  const configDirectory = mkdtempSync(join(tmpdir(), 'reader-codex-config-'))
+  let asynchronous = false
+  const cleanup = () => {
+    rmSync(dir, { recursive: true, force: true })
+    rmSync(configDirectory, { recursive: true, force: true })
+  }
   try {
     // npm test also runs in the API container as root. Exercise the launcher as
     // an ordinary user there, just as it will be used on the host.
     chmodSync(dir, 0o755)
+    chmodSync(configDirectory, 0o755)
     mkdirSync(join(dir, 'scripts'))
     mkdirSync(join(dir, 'bin'))
     copyFileSync(resolve('scripts/codex.mjs'), join(dir, 'scripts/codex.mjs'))
+    copyFileSync(resolve('scripts/codex-ssh.mjs'), join(dir, 'scripts/codex-ssh.mjs'))
     const docker = join(dir, 'bin/docker')
     writeFileSync(docker, `#!${process.execPath}\nconst fs = require('node:fs')
     const args = process.argv.slice(2)
@@ -41,23 +54,38 @@ function withFixture(check: (fixture: {
       masks: args.flatMap((arg, index) => {
         if (arg !== '--volume') return []
         const [source, target, mode] = args[index + 1].split(':')
+        if (!target.startsWith('/workspace/')) return []
         return [{ source, target, readOnly: mode === 'ro', empty: fs.readFileSync(source).length === 0 }]
       }),
-    }))\n`)
+      sockets: args.flatMap((arg, index) => {
+        if (arg !== '--volume') return []
+        const [source, target] = args[index + 1].split(':')
+        return fs.statSync(source).isSocket() ? [{ source, target }] : []
+      }),
+    }))
+    if (process.env.READER_FAKE_DOCKER_WAIT === 'true') setInterval(() => {}, 1000)\n`)
     chmodSync(docker, 0o755)
-
-    check({
+    const environment = (overrides: NodeJS.ProcessEnv = {}) => ({
+      ...process.env,
+      PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+      XDG_CONFIG_HOME: configDirectory,
+      OPENAI_API_KEY: secret,
+      COMPOSE_ENV_FILES: join(dir, '.env'),
+      COMPOSE_DISABLE_ENV_FILE: 'false',
+      ...overrides,
+    })
+    const identity = process.getuid?.() === 0 ? { uid: 65534, gid: 65534 } : {}
+    const result = check({
       dir,
-      run: (args = []) => spawnSync(process.execPath, [join(dir, 'scripts/codex.mjs'), ...args], {
+      configDirectory,
+      run: (args = [], env) => spawnSync(process.execPath, [join(dir, 'scripts/codex.mjs'), ...args], {
         encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
-          OPENAI_API_KEY: secret,
-          COMPOSE_ENV_FILES: join(dir, '.env'),
-          COMPOSE_DISABLE_ENV_FILE: 'false',
-        },
-        ...(process.getuid?.() === 0 ? { uid: 65534, gid: 65534 } : {}),
+        env: environment(env),
+        ...identity,
+      }),
+      start: (args = [], env) => spawn(process.execPath, [join(dir, 'scripts/codex.mjs'), ...args], {
+        env: environment(env),
+        ...identity,
       }),
       secretFile: relative => {
         const path = join(dir, relative)
@@ -65,8 +93,12 @@ function withFixture(check: (fixture: {
         chmodSync(path, 0o000)
       },
     })
+    if (result instanceof Promise) {
+      asynchronous = true
+      return result.finally(cleanup)
+    }
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    if (!asynchronous) cleanup()
   }
 }
 
@@ -150,5 +182,78 @@ test('Codex refuses a directory named as an env file before invoking Docker', ()
     assert.equal(result.status, 1)
     assert.equal(result.stdout, '')
     assert.match(result.stderr, /\.env\.local/)
+  })
+})
+
+test('Codex refuses a preexisting private key inside the mounted repository', () => {
+  withFixture(({ dir, run }) => {
+    const config = join(dir, 'config')
+    const keyDirectory = join(config, 'reader-assistant/codex/ssh')
+    mkdirSync(keyDirectory, { recursive: true })
+    writeFileSync(join(keyDirectory, 'id_ed25519'), secret)
+    const result = run(['--version'], { XDG_CONFIG_HOME: config })
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert.match(result.stderr, /вне репозитория/)
+    assert.doesNotMatch(result.stderr, new RegExp(secret))
+  })
+})
+
+const sshToolsMissing = ['ssh-agent', 'ssh-add', 'ssh-keygen'].some(command => spawnSync(command, ['-h'], { stdio: 'ignore' }).error)
+const requiresSsh = sshToolsMissing ? 'Requires OpenSSH tools; run on the host or in the Codex container' : false
+
+function createDeployKey(configDirectory: string) {
+  const keyDirectory = join(configDirectory, 'reader-assistant/codex/ssh')
+  mkdirSync(keyDirectory, { recursive: true })
+  const privateKey = join(keyDirectory, 'id_ed25519')
+  const generation = spawnSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'wrapper-test-key', '-f', privateKey], { stdio: 'pipe' })
+  assert.equal(generation.status, 0, 'Could not generate temporary test key')
+  if (process.getuid?.() === 0) chownSync(privateKey, 65534, 65534)
+  return privateKey
+}
+
+test('Codex forwards only the dedicated agent socket and removes it after Docker exits', {
+  skip: requiresSsh,
+}, () => {
+  withFixture(({ configDirectory, run, secretFile }) => {
+    const privateKey = createDeployKey(configDirectory)
+    secretFile('.env')
+
+    const call = dockerCall(run(['--version']))
+    assert.equal(call.sockets.length, 1)
+    const [socket] = call.sockets
+    assert.equal(socket.target, '/run/reader-ssh-agent.sock')
+    assert.ok(call.args.includes('SSH_AUTH_SOCK=/run/reader-ssh-agent.sock'))
+    assert.equal(call.args.some(arg => arg.includes(privateKey)), false)
+    assert.equal(call.masks.length, 1)
+    assert.equal(call.masks[0].empty, true)
+    assert.equal(existsSync(socket.source), false)
+  })
+})
+
+test('Codex closes its SSH socket when the wrapper receives SIGTERM', { skip: requiresSsh, timeout: 15_000 }, async () => {
+  await withFixture(async ({ configDirectory, start }) => {
+    createDeployKey(configDirectory)
+    const child = start(['--version'], { READER_FAKE_DOCKER_WAIT: 'true' })
+    const lines = createInterface({ input: child.stdout })
+    const closed = once(child, 'close')
+    try {
+      const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(5000) })
+      const call: DockerCall = JSON.parse(line)
+      const [socket] = call.sockets
+      assert.ok(socket)
+      assert.equal(existsSync(socket.source), true)
+      child.kill('SIGTERM')
+      await closed
+      assert.equal(existsSync(socket.source), false)
+      const identities = spawnSync('ssh-add', ['-L'], { env: { ...process.env, SSH_AUTH_SOCK: socket.source }, stdio: 'pipe' })
+      assert.notEqual(identities.status, 0)
+    } finally {
+      lines.close()
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill('SIGTERM')
+        await closed
+      }
+    }
   })
 })

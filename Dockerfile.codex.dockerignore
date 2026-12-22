@@ -1,3 +1,4 @@
 **
 !scripts/
 !scripts/codex-entrypoint.sh
+!scripts/github_known_hosts
