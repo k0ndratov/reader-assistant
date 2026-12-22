@@ -10,7 +10,8 @@
     "typecheck": "npm run typecheck -w @reader/api && npm run typecheck -w @reader/web",
     "db:generate": "npm run db:generate -w @reader/api",
     "db:migrate": "npm run db:migrate -w @reader/api",
-    "book:index": "python3 scripts/index_pdf.py apps/web/public/book.pdf apps/web/public/words.json"
+    "book:index": "python3 scripts/index_pdf.py apps/web/public/book.pdf apps/web/public/words.json",
+    "start": "node scripts/start.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
