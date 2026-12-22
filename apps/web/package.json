@@ -5,7 +5,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write src *.ts *.json index.html",
+    "format:check": "prettier --check src *.ts *.json index.html"
   },
   "dependencies": {
     "pdfjs-dist": "4.10.38",

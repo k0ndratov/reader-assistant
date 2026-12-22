@@ -1,2 +1,7 @@
 import { defineConfig } from 'drizzle-kit'
-export default defineConfig({ schema: './src/db/schema.ts', out: './drizzle', dialect: 'postgresql', dbCredentials: { url: process.env.DATABASE_URL ?? 'postgresql://reader:reader@localhost:5432/reader' } })
+export default defineConfig({
+  schema: './src/db/schema.ts',
+  out: './drizzle',
+  dialect: 'postgresql',
+  dbCredentials: { url: process.env.DATABASE_URL ?? 'postgresql://reader:reader@localhost:5432/reader' },
+})

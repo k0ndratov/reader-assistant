@@ -56,3 +56,16 @@ npm run migrate:generate
 ```bash
 npm run migrate
 ```
+
+## Линтинг и форматирование
+
+Из корня репозитория команды запускаются для API и веб-приложения.
+
+| Команда | Действие |
+| --- | --- |
+| `npm run lint` | Проверить TypeScript и Vue с помощью ESLint |
+| `npm run lint:fix` | Применить автоматические исправления ESLint |
+| `npm run format:check` | Проверить форматирование без записи |
+| `npm run format` | Отформатировать код с помощью Prettier |
+
+Для одного приложения добавьте `-w @reader/api` или `-w @reader/web`, например `npm run lint -w @reader/web`.

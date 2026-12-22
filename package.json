@@ -17,11 +17,22 @@
     "codex:check": "node scripts/codex.mjs --check-git",
     "test": "node --import tsx --test tests/*.test.ts",
     "migrate": "docker compose run --rm api npm run db:migrate",
-    "migrate:generate": "docker compose run --rm api npm run db:generate"
+    "migrate:generate": "docker compose run --rm api npm run db:generate",
+    "lint": "npm run lint --workspaces",
+    "lint:fix": "npm run lint:fix --workspaces",
+    "format": "npm run format --workspaces",
+    "format:check": "npm run format:check --workspaces"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "concurrently": "^9.2.1",
-    "typescript": "^5.9.3"
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vue-eslint-parser": "^10.5.1"
   },
   "engines": {
     "node": ">=22.12.0"
