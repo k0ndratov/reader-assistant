@@ -38,6 +38,12 @@ try {
   maskDirectory = await mkdtemp(join(tmpdir(), 'reader-codex-'))
   const emptyEnv = join(maskDirectory, '.env')
   await writeFile(emptyEnv, '', { mode: 0o444 })
+  // Reserve the mount target even on a fresh checkout.
+  try {
+    await writeFile(join(projectDir, '.env'), '', { flag: 'wx', mode: 0o600 })
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+  }
   const masks = await envMasks(emptyEnv)
   const env = {
     ...process.env,

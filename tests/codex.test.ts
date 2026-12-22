@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { once } from 'node:events'
-import { chmodSync, chownSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, chownSync, copyFileSync, readFileSync, existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -152,12 +152,12 @@ test('Codex uses its separate Compose configuration and forwards CLI arguments l
   })
 })
 
-test('Codex can launch without creating or mounting a missing .env', () => {
+test('Codex creates and masks a missing .env before login', () => {
   withFixture(({ dir, run }) => {
     assert.equal(existsSync(join(dir, '.env')), false)
     const { args } = dockerCall(run(['login', '--device-auth']))
-    assert.equal(existsSync(join(dir, '.env')), false)
-    assert.equal(args.some(arg => arg.includes('/workspace/.env')), false)
+    assert.equal(readFileSync(join(dir, '.env'), 'utf8'), '')
+    assert.ok(args.some(arg => arg.endsWith(':/workspace/.env:ro')))
     assert.deepEqual(args.slice(args.indexOf('codex') + 1), ['login', '--device-auth'])
   })
 })
@@ -255,4 +255,27 @@ test('Codex closes its SSH socket when the wrapper receives SIGTERM', { skip: re
       }
     }
   })
+})
+
+test('Codex entrypoint requires an empty read-only mount before running commands', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'reader-entrypoint-'))
+  try {
+    const script = readFileSync('scripts/codex-entrypoint.sh', 'utf8')
+      .replaceAll('/workspace/.env', './.env')
+      .replace('/proc/self/mountinfo', './mountinfo')
+    writeFileSync(join(dir, 'codex'), '#!/bin/sh\necho started\n', { mode: 0o755 })
+    const check = (mount: string, content = '') => {
+      writeFileSync(join(dir, '.env'), content)
+      writeFileSync(join(dir, 'mountinfo'), '1 2 0:1 /mask ' + mount + ' - tmpfs tmpfs rw\n')
+      return spawnSync('sh', ['-c', script, 'entrypoint', '--version'], {
+        cwd: dir, encoding: 'utf8', env: { PATH: dir + ':/usr/bin:/bin' },
+      })
+    }
+    assert.equal(check('/workspace ro').status, 1)
+    assert.equal(check('/workspace/.env rw,relatime').status, 1)
+    assert.equal(check('/workspace/.env ro', secret).status, 1)
+    assert.equal(check('/workspace/.env ro,relatime').stdout.trim(), 'started')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
