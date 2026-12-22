@@ -62,4 +62,4 @@ app.post('/api/translate', async c => {
   } catch { return c.json({ error: 'Не удалось получить перевод. Попробуйте позже.' }, 502) }
 })
 const port = Number(process.env.PORT ?? 3000)
-serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, info => console.log(`API: http://localhost:${info.port}`))
+serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? '127.0.0.1' }, info => console.log(`API: http://localhost:${info.port}`))

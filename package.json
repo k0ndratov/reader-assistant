@@ -11,7 +11,7 @@
     "db:generate": "npm run db:generate -w @reader/api",
     "db:migrate": "npm run db:migrate -w @reader/api",
     "book:index": "python3 scripts/index_pdf.py apps/web/public/book.pdf apps/web/public/words.json",
-    "start": "node scripts/start.mjs"
+    "start": "docker compose up --build"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

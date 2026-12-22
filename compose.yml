@@ -14,5 +14,59 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    image: reader-assistant-dev
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    environment:
+      DATABASE_URL: postgresql://reader:reader@postgres:5432/reader
+      PORT: "3000"
+      HOST: 0.0.0.0
+    command: sh -c 'npm run db:migrate && exec npm run dev -w @reader/api'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./apps/api/src:/app/apps/api/src
+      - ./apps/api/drizzle:/app/apps/api/drizzle
+      - ./apps/api/drizzle.config.ts:/app/apps/api/drizzle.config.ts
+
+  web:
+    image: reader-assistant-dev
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    environment:
+      API_PROXY_TARGET: http://api:3000
+      VITE_HOST: 0.0.0.0
+      CHOKIDAR_USEPOLLING: "true"
+    command: sh scripts/docker-web.sh
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/public:/app/apps/web/public
+      - ./apps/web/index.html:/app/apps/web/index.html
+      - ./apps/web/vite.config.ts:/app/apps/web/vite.config.ts
+      - ./scripts/index_pdf.py:/app/scripts/index_pdf.py
+      - ./scripts/docker-web.sh:/app/scripts/docker-web.sh
+
 volumes:
   reader_pgdata:
